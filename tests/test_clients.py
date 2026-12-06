@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from niquests import AsyncSession, Response, Session
@@ -130,6 +131,28 @@ class TestAsyncClient:
             _process_fetchall_basic_responses(await client.weather_api(url=url, params=params))
         finally:
             await session.close()
+
+
+@pytest.mark.parametrize("method", ["PUT", "gett"])
+def test_invalid_method_does_not_send_request(method: str) -> None:
+    session = Mock(spec=Session)
+    session.get.return_value = Response()
+    with pytest.raises(OpenMeteoRequestsError, match="Unsupported HTTP method"):
+        Client(session).weather_api("https://example.com", {}, method=method)
+    session.get.assert_not_called()
+    session.post.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["PUT", "gett"])
+async def test_async_invalid_method_does_not_send_request(method: str) -> None:
+    session = Mock(spec=AsyncSession)
+    session.get = AsyncMock(return_value=Response())
+    session.post = AsyncMock()
+    with pytest.raises(OpenMeteoRequestsError, match="Unsupported HTTP method"):
+        await AsyncClient(session).weather_api("https://example.com", {}, method=method)
+    session.get.assert_not_called()
+    session.post.assert_not_called()
 
 
 def test_int_client():

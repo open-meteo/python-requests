@@ -23,6 +23,14 @@ class HTTPVerb(str, Enum):
     POST = "POST"
 
 
+def _normalize_method(method: str) -> HTTPVerb:
+    try:
+        return HTTPVerb(method.upper())
+    except ValueError as exc:
+        message = f"Unsupported HTTP method {method!r}; expected GET or POST."
+        raise OpenMeteoRequestsError(message) from exc
+
+
 def _process_response(
     response: niquests.Response,
     *,
@@ -61,7 +69,7 @@ class Client:
     ) -> list[WeatherApiResponse]:
         params["format"] = _FLAT_BUFFERS_FORMAT
 
-        method = method.upper()
+        method = _normalize_method(method)
         if method == HTTPVerb.POST:
             response = self._session.post(url, data=params, verify=verify, **kwargs)
         else:
@@ -120,7 +128,7 @@ class AsyncClient:
     ) -> list[WeatherApiResponse]:
         params["format"] = _FLAT_BUFFERS_FORMAT
 
-        method = method.upper()
+        method = _normalize_method(method)
         if method == HTTPVerb.POST:
             if self._session:
                 response = await self._session.post(url, data=params, verify=verify, **kwargs)
