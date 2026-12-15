@@ -11,8 +11,7 @@
 # what `id-token: write` below is for: the service verifies that token and has
 # no secret of yours to lose.
 #
-# Every third-party action is pinned by commit sha, which is one of the controls
-# this scan checks. The comment after each sha is the tag it was published as.
+# actions.lock pins each action and its dependencies to specific commits.
 name: Plumber
 
 on:
@@ -63,13 +62,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           # The scan reads files and never pushes, so the job needs no git
           # credential left behind in the checkout.
           persist-credentials: false
       - name: Scan and push the report
-        uses: getplumber/plumber@ec8cb3a7edd6a324b33e85109b627b2df6023d94 # v0.7.23
+        uses: getplumber/plumber@v0.7.23
         with:
           score-push: true
           score-endpoint: https://app.getplumber.tech/ingest
