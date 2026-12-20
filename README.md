@@ -206,25 +206,24 @@ openmeteo = openmeteo_requests.Client(session=retry_session)
 If you are requesting data for multiple locations or models, you’ll receive an array of results. To access all of the data, replace `response = responses[0]` with a loop that iterates through the responses array, allowing you to process each location or model’s data.
 
 ```python
-...
+import openmeteo_requests
 
+client = openmeteo_requests.Client()
+url = "https://api.open-meteo.com/v1/forecast"
 params = {
-	"latitude": [52.52, 50.1155],
-	"longitude": [13.41, 8.6842],
-	"hourly": "temperature_2m",
-	"models": ["icon_global", "icon_eu"],
+    "latitude": [52.52, 50.1155],
+    "longitude": [13.41, 8.6842],
+    "hourly": "temperature_2m",
+    "models": ["icon_global", "icon_eu"],
 }
+responses = client.weather_api(url, params=params)
 
-...
-
-# Process 2 locations and 2 models
+# Each location has one response per model.
 for response in responses:
-	print(f"\nCoordinates: {response.Latitude()}°N {response.Longitude()}°E")
-	print(f"Elevation: {response.Elevation()} m asl")
-	print(f"Timezone difference to GMT+0: {response.UtcOffsetSeconds()}s")
-	print(f"Model Nº: {response.Model()}")
-
-	...
+    print("Coordinates:", response.Latitude(), response.Longitude())
+    print("Model ID:", response.Model())
+    hourly = response.Hourly()
+    print("First temperature (°C):", hourly.Variables(0).ValuesAsNumpy()[0])
 ```
 
 ## TODO
