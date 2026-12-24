@@ -41,10 +41,17 @@ def _process_response(
     total = len(data)
     pos, step = 0, 4
     while pos < total:
+        if total - pos < step:
+            msg = f"Truncated message length at byte {pos}"
+            raise OpenMeteoRequestsError(msg)
         length = int.from_bytes(data[pos : pos + step], byteorder="little")
         # In stream error messages start with "Unexpected"
         if length == 0x78656E55:
             raise OpenMeteoRequestsError(data[pos:total].decode("utf-8"))
+        available = total - pos - step
+        if length > available:
+            msg = f"Truncated message at byte {pos}: expected {length} bytes, got {available}"
+            raise OpenMeteoRequestsError(msg)
         message = handler.GetRootAs(data, pos + step)
         messages.append(message)
         pos += length + step
