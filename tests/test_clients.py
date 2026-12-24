@@ -76,6 +76,30 @@ def params() -> _ParamsType:
     }
 
 
+@pytest.mark.parametrize(
+    "partial",
+    [
+        b"\x08\x00",
+        b"\x08\x00\x00\x00abcd",
+    ],
+)
+def test_truncated_stream(partial: bytes) -> None:
+    response = Response()
+    response._content = b"\x04\x00\x00\x00data" + partial
+    handler = Mock()
+    with pytest.raises(OpenMeteoRequestsError, match="Truncated"):
+        _process_response(response, handler=handler)
+    handler.GetRootAs.assert_called_once_with(response.content, 4)
+
+
+def test_complete_stream() -> None:
+    response = Response()
+    response._content = b"\x04\x00\x00\x00data\x04\x00\x00\x00more"
+    handler = Mock()
+    handler.GetRootAs.side_effect = ["first", "second"]
+    assert _process_response(response, handler=handler) == ["first", "second"]
+
+
 class TestClient:
     def test_fetch_all(self, client: Client, url: str, params: _ParamsType) -> None:
         responses = client.weather_api(url=url, params=params)
